@@ -20,6 +20,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.Inventories;
 import net.minecraft.inventory.Inventory;
+import net.minecraft.inventory.SidedInventory;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -50,8 +51,9 @@ import java.util.List;
 import java.util.Queue;
 import java.util.Set;
 
-public class TurtleBlockEntity extends BlockEntity implements Inventory, NamedScreenHandlerFactory {
+public class TurtleBlockEntity extends BlockEntity implements SidedInventory, NamedScreenHandlerFactory {
     public static final int TOTAL_SLOTS = 12;
+    public static final int[] CARGO_SLOTS = new int[]{3, 4, 5, 6, 7, 8, 9, 10, 11};
     public static final int ACTION_INTERVAL = 15; // Ticks between actions (~0.75s)
 
     private DefaultedList<ItemStack> items = DefaultedList.ofSize(TOTAL_SLOTS, ItemStack.EMPTY);
@@ -1721,6 +1723,21 @@ public class TurtleBlockEntity extends BlockEntity implements Inventory, NamedSc
     }
 
     // --- INVENTORY IMPLEMENTATION ---
+
+    @Override
+    public int[] getAvailableSlots(Direction side) {
+        return CARGO_SLOTS;
+    }
+
+    @Override
+    public boolean canInsert(int slot, ItemStack stack, @Nullable Direction dir) {
+        return false;
+    }
+
+    @Override
+    public boolean canExtract(int slot, ItemStack stack, Direction dir) {
+        return slot >= 3 && slot <= 11;
+    }
 
     @Override
     public int size() {
