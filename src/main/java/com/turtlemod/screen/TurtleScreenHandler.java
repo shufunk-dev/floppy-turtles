@@ -277,12 +277,20 @@ public class TurtleScreenHandler extends ScreenHandler {
                             return ItemStack.EMPTY;
                         }
                     }
-                } else if (!this.insertItem(originalStack, STORAGE_START, STORAGE_START + STORAGE_COUNT, false)) {
-                    if (!this.insertItem(originalStack, FUEL_SLOT, FUEL_SLOT + 1, false)) {
-                        if (!this.insertItem(originalStack, TOOL_SLOT, TOOL_SLOT + 1, false)) {
+                } else if (TurtleBlockEntity.isToolItem(originalStack)) {
+                    if (!this.insertItem(originalStack, TOOL_SLOT, TOOL_SLOT + 1, false)) {
+                        if (!this.insertItem(originalStack, STORAGE_START, STORAGE_START + STORAGE_COUNT, false)) {
                             return ItemStack.EMPTY;
                         }
                     }
+                } else if (turtle != null && turtle.getFuelGain(originalStack) > 0) {
+                    if (!this.insertItem(originalStack, FUEL_SLOT, FUEL_SLOT + 1, false)) {
+                        if (!this.insertItem(originalStack, STORAGE_START, STORAGE_START + STORAGE_COUNT, false)) {
+                            return ItemStack.EMPTY;
+                        }
+                    }
+                } else if (!this.insertItem(originalStack, STORAGE_START, STORAGE_START + STORAGE_COUNT, false)) {
+                    return ItemStack.EMPTY;
                 }
             }
 
