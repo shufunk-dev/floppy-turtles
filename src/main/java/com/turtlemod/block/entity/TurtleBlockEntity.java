@@ -20,6 +20,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
@@ -50,8 +51,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
-public class TurtleBlockEntity extends BlockEntity implements Container, MenuProvider {
+public class TurtleBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider {
     public static final int TOTAL_SLOTS = 12;
+    public static final int[] CARGO_SLOTS = new int[]{3, 4, 5, 6, 7, 8, 9, 10, 11};
     public static final int ACTION_INTERVAL = 15; // Ticks between actions (~0.75s)
 
     private NonNullList<ItemStack> items = NonNullList.withSize(TOTAL_SLOTS, ItemStack.EMPTY);
@@ -1813,6 +1815,21 @@ public class TurtleBlockEntity extends BlockEntity implements Container, MenuPro
     }
 
     // --- INVENTORY IMPLEMENTATION ---
+
+    @Override
+    public int[] getSlotsForFace(Direction side) {
+        return CARGO_SLOTS;
+    }
+
+    @Override
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction dir) {
+        return false;
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction dir) {
+        return slot >= 3 && slot <= 11;
+    }
 
     @Override
     public int getContainerSize() {
