@@ -281,12 +281,20 @@ public class TurtleScreenHandler extends AbstractContainerMenu {
                             return ItemStack.EMPTY;
                         }
                     }
-                } else if (!this.moveItemStackTo(originalStack, STORAGE_START, STORAGE_START + STORAGE_COUNT, false)) {
-                    if (!this.moveItemStackTo(originalStack, FUEL_SLOT, FUEL_SLOT + 1, false)) {
-                        if (!this.moveItemStackTo(originalStack, TOOL_SLOT, TOOL_SLOT + 1, false)) {
+                } else if (TurtleBlockEntity.isToolItem(originalStack)) {
+                    if (!this.moveItemStackTo(originalStack, TOOL_SLOT, TOOL_SLOT + 1, false)) {
+                        if (!this.moveItemStackTo(originalStack, STORAGE_START, STORAGE_START + STORAGE_COUNT, false)) {
                             return ItemStack.EMPTY;
                         }
                     }
+                } else if (turtle != null && turtle.getFuelGain(originalStack) > 0) {
+                    if (!this.moveItemStackTo(originalStack, FUEL_SLOT, FUEL_SLOT + 1, false)) {
+                        if (!this.moveItemStackTo(originalStack, STORAGE_START, STORAGE_START + STORAGE_COUNT, false)) {
+                            return ItemStack.EMPTY;
+                        }
+                    }
+                } else if (!this.moveItemStackTo(originalStack, STORAGE_START, STORAGE_START + STORAGE_COUNT, false)) {
+                    return ItemStack.EMPTY;
                 }
             }
 

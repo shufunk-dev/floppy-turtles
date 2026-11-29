@@ -10,18 +10,22 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Inventory;
@@ -33,6 +37,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CookingFuel;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.Tool;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -207,39 +213,103 @@ public class TurtleBlockEntity extends BlockEntity implements WorldlyContainer, 
     public static boolean isPickaxe(ItemStack stack) {
         if (stack.isEmpty())
             return false;
-        return stack.is(Items.WOODEN_PICKAXE) || stack.is(Items.STONE_PICKAXE) ||
-                stack.is(Items.IRON_PICKAXE) || stack.is(Items.GOLDEN_PICKAXE) ||
-                stack.is(Items.DIAMOND_PICKAXE) || stack.is(Items.NETHERITE_PICKAXE);
+        if (stack.is(ItemTags.PICKAXES))
+            return true;
+        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        return path.endsWith("pickaxe") || path.contains("pickaxe");
     }
 
     public static boolean isAxe(ItemStack stack) {
         if (stack.isEmpty())
             return false;
-        return stack.is(Items.WOODEN_AXE) || stack.is(Items.STONE_AXE) ||
-                stack.is(Items.IRON_AXE) || stack.is(Items.GOLDEN_AXE) ||
-                stack.is(Items.DIAMOND_AXE) || stack.is(Items.NETHERITE_AXE);
+        if (stack.is(ItemTags.AXES))
+            return true;
+        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        return (path.endsWith("_axe") || path.equals("axe")) && !path.contains("pickaxe");
     }
 
     public static boolean isHoe(ItemStack stack) {
         if (stack.isEmpty())
             return false;
-        return stack.is(Items.WOODEN_HOE) || stack.is(Items.STONE_HOE) ||
-                stack.is(Items.IRON_HOE) || stack.is(Items.GOLDEN_HOE) ||
-                stack.is(Items.DIAMOND_HOE) || stack.is(Items.NETHERITE_HOE);
+        if (stack.is(ItemTags.HOES))
+            return true;
+        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        return path.endsWith("_hoe") || path.equals("hoe");
     }
 
     public static boolean isSword(ItemStack stack) {
         if (stack.isEmpty())
             return false;
-        return stack.is(Items.WOODEN_SWORD) || stack.is(Items.STONE_SWORD) ||
-                stack.is(Items.IRON_SWORD) || stack.is(Items.GOLDEN_SWORD) ||
-                stack.is(Items.DIAMOND_SWORD) || stack.is(Items.NETHERITE_SWORD);
+        if (stack.is(ItemTags.SWORDS))
+            return true;
+        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        return path.endsWith("_sword") || path.equals("sword") || path.endsWith("_blade");
     }
 
-    private static boolean isToolItem(ItemStack s) {
-        return isPickaxe(s) || isAxe(s) || isHoe(s) || isSword(s) ||
-                s.is(Items.WOODEN_SHOVEL) || s.is(Items.STONE_SHOVEL) ||
-                s.is(Items.IRON_SHOVEL) || s.is(Items.DIAMOND_SHOVEL) || s.is(Items.NETHERITE_SHOVEL);
+    public static boolean isShovel(ItemStack stack) {
+        if (stack.isEmpty())
+            return false;
+        if (stack.is(ItemTags.SHOVELS))
+            return true;
+        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        return path.endsWith("_shovel") || path.equals("shovel") || path.endsWith("_spade");
+    }
+
+    public static boolean isToolItem(ItemStack s) {
+        return isPickaxe(s) || isAxe(s) || isHoe(s) || isSword(s) || isShovel(s);
+    }
+
+    public static float getToolSpeed(ItemStack stack) {
+        if (stack.isEmpty())
+            return 1.0f;
+
+        // 1. Check Tool component (Minecraft 26.3 data component)
+        Tool toolComp = stack.get(DataComponents.TOOL);
+        if (toolComp != null) {
+            float maxSpeed = toolComp.defaultMiningSpeed();
+            for (Tool.Rule rule : toolComp.rules()) {
+                if (rule.speed().isPresent()) {
+                    maxSpeed = Math.max(maxSpeed, rule.speed().get());
+                }
+            }
+            if (maxSpeed > 1.0f) {
+                return maxSpeed;
+            }
+        }
+
+        // 2. Fallbacks for vanilla tools
+        if (stack.is(Items.GOLDEN_PICKAXE) || stack.is(Items.GOLDEN_AXE) || stack.is(Items.GOLDEN_HOE) || stack.is(Items.GOLDEN_SHOVEL) || stack.is(Items.GOLDEN_SWORD)) {
+            return 12.0f;
+        }
+        if (stack.is(Items.NETHERITE_PICKAXE) || stack.is(Items.NETHERITE_AXE) || stack.is(Items.NETHERITE_HOE) || stack.is(Items.NETHERITE_SHOVEL) || stack.is(Items.NETHERITE_SWORD)) {
+            return 9.0f;
+        }
+        if (stack.is(Items.DIAMOND_PICKAXE) || stack.is(Items.DIAMOND_AXE) || stack.is(Items.DIAMOND_HOE) || stack.is(Items.DIAMOND_SHOVEL) || stack.is(Items.DIAMOND_SWORD)) {
+            return 8.0f;
+        }
+        if (stack.is(Items.IRON_PICKAXE) || stack.is(Items.IRON_AXE) || stack.is(Items.IRON_HOE) || stack.is(Items.IRON_SHOVEL) || stack.is(Items.IRON_SWORD)) {
+            return 6.0f;
+        }
+        if (stack.is(Items.STONE_PICKAXE) || stack.is(Items.STONE_AXE) || stack.is(Items.STONE_HOE) || stack.is(Items.STONE_SHOVEL) || stack.is(Items.STONE_SWORD)) {
+            return 4.0f;
+        }
+        if (stack.is(Items.WOODEN_PICKAXE) || stack.is(Items.WOODEN_AXE) || stack.is(Items.WOODEN_HOE) || stack.is(Items.WOODEN_SHOVEL) || stack.is(Items.WOODEN_SWORD)) {
+            return 2.0f;
+        }
+
+        return 1.0f;
+    }
+
+    public int getActionInterval() {
+        ItemStack tool = getToolStack();
+        if (tool.isEmpty()) {
+            return ACTION_INTERVAL;
+        }
+        float speed = getToolSpeed(tool);
+        if (speed <= 1.0f) {
+            return ACTION_INTERVAL;
+        }
+        return Math.max(3, Math.round(16.0f - speed));
     }
 
     public ContainerData getPropertyDelegate() {
@@ -425,7 +495,7 @@ public class TurtleBlockEntity extends BlockEntity implements WorldlyContainer, 
             return;
         }
 
-        entity.actionCooldown = ACTION_INTERVAL;
+        entity.actionCooldown = entity.getActionInterval();
         entity.executeCurrentApp((ServerLevel) world);
     }
 
@@ -1583,6 +1653,17 @@ public class TurtleBlockEntity extends BlockEntity implements WorldlyContainer, 
     }
 
     private float getSwordDamage(ItemStack sword) {
+        if (sword.isEmpty())
+            return 1.0f;
+
+        try {
+            ItemAttributeModifiers modifiers = sword.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+            double dmg = modifiers.compute(Attributes.ATTACK_DAMAGE, 1.0, EquipmentSlot.MAINHAND);
+            if (dmg > 1.0) {
+                return (float) dmg;
+            }
+        } catch (Exception ignored) {}
+
         if (sword.is(Items.NETHERITE_SWORD))
             return 8.0f;
         if (sword.is(Items.DIAMOND_SWORD))
